@@ -1,5 +1,5 @@
 # pocket-id v2.19.2
-FROM ghcr.io/pocket-id/pocket-id@sha256:189e03bb73bb86d7108fe81cbe2237c408cff2176b14cd7a39cc12a2ee8b2762 AS pocket-id
+FROM ghcr.io/pocket-id/pocket-id@sha256:1245337d448f53626d7dad60babd8971360ffc1feef7950a49664b6ba69d7002 AS pocket-id
 # litestream v0.5.17-scratch
 FROM litestream/litestream@sha256:0ba1cdbb2d0be8876e27b1e646dc031309b7e3928e0ed91503ebaa73ff7e2c5d AS litestream
 
