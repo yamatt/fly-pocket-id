@@ -34,11 +34,19 @@ jobs:
           MACHINE_ID: ${{ steps.machine.outputs.id }}
         run: |
           flyctl machine start --app "${{ secrets.FLY_APP_NAME }}" "$MACHINE_ID"
+      - name: Wait for machine SSH
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_APP_NAME: ${{ secrets.FLY_APP_NAME }}
+          MACHINE_ID: ${{ steps.machine.outputs.id }}
+        run: |
+          timeout 60s bash -c 'until flyctl ssh console --app "$FLY_APP_NAME" --machine "$MACHINE_ID" --quiet --command "/usr/local/bin/litestream version"; do sleep 5; done'
       - name: Get backup data
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          MACHINE_ID: ${{ steps.machine.outputs.id }}
         run: |
-          flyctl ssh sftp get --app "${{ secrets.FLY_APP_NAME }}" /app/data/uploads ./data --recursive
+          flyctl ssh sftp get --app "${{ secrets.FLY_APP_NAME }}" --machine "$MACHINE_ID" /app/data/uploads ./data --recursive
       - name: Install rclone
         run: |
           sudo apt-get update && sudo apt-get install -y rclone
