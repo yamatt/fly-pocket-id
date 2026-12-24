@@ -7,7 +7,7 @@ FROM gcr.io/distroless/static@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef147715
 
 WORKDIR /app
 
-COPY --from=pocket-id /app /app
+COPY --from=pocket-id --chown=1000:1000 /app /app
 COPY --from=litestream /usr/local/bin/litestream /usr/local/bin/litestream
 
 # Stick to UID 1000 to match your Fly volume permissions perfectly
