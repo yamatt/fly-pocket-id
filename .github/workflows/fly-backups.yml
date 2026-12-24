@@ -41,12 +41,19 @@ jobs:
           MACHINE_ID: ${{ steps.machine.outputs.id }}
         run: |
           timeout 60s bash -c 'until flyctl ssh console --app "$FLY_APP_NAME" --machine "$MACHINE_ID" --quiet --command "/usr/local/bin/litestream version"; do sleep 5; done'
+      - name: Export the database and uploads
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+          FLY_APP_NAME: ${{ secrets.FLY_APP_NAME }}
+          MACHINE_ID: ${{ steps.machine.outputs.id }}
+        run: |
+          flyctl ssh console --app "$FLY_APP_NAME" --machine "$MACHINE_ID" --quiet --command "/app/pocket-id export -p /app/cache/pocket-id-export.zip"
       - name: Get backup data
         env:
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
           MACHINE_ID: ${{ steps.machine.outputs.id }}
         run: |
-          flyctl ssh sftp get --app "${{ secrets.FLY_APP_NAME }}" --machine "$MACHINE_ID" /app/data/uploads ./data --recursive
+          flyctl ssh sftp get --app "${{ secrets.FLY_APP_NAME }}" --machine "$MACHINE_ID" /app/cache/pocket-id-export.zip ./pocket-id-export.zip
       - name: Install rclone
         run: |
           sudo apt-get update && sudo apt-get install -y rclone
@@ -55,4 +62,4 @@ jobs:
           RCLONE_B2_ACCOUNT: "${{ secrets.B2_ACCOUNT_ID }}"
           RCLONE_B2_KEY: "${{ secrets.B2_ACCOUNT_KEY }}"
         run: |
-          rclone sync ./data ":b2:${{ secrets.B2_BUCKET_NAME }}/auth/copy/uploads" --progress
+          rclone copyto ./pocket-id-export.zip ":b2:${{ secrets.B2_BUCKET_NAME }}/auth/copy/export/pocket-id-export.zip" --progress
