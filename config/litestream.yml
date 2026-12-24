@@ -1,2 +1,20 @@
 # Litestream native process supervision:
 exec: "/app/pocket-id"
+
+# Replicate the main Pocket ID database to Backblaze B2 (S3-compatible).
+# francis.db (the actor-host/lease database) is deliberately not replicated:
+# it holds only transient coordination state, and restoring a stale copy on
+# recovery could reintroduce the actor-host registration issue.
+#
+# Credentials, bucket and endpoint all come from Fly secrets, never from this
+# file: litestream expands ${VAR} from the process environment before parsing
+# this config. Set all four with `fly secrets set`.
+dbs:
+  - path: /app/data/pocket-id.db
+    replicas:
+      - type: s3
+        bucket: ${B2_BUCKET_NAME}
+        path: auth/copy/db
+        endpoint: ${B2_ENDPOINT}
+        access-key-id: ${LITESTREAM_B2_ACCESS_KEY_ID}
+        secret-access-key: ${LITESTREAM_B2_SECRET_ACCESS_KEY}
