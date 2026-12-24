@@ -23,6 +23,18 @@ auto_start_machines = true
 min_machines_running = 0
 processes = ['app']
 
+[[http_service.checks]]
+grace_period = "15s"
+interval = "15s"
+timeout = "5s"
+method = "GET"
+path = "/healthz"
+
+[[restart]]
+policy = "on-failure"
+retries = 15
+processes = ['app']
+
 [[vm]]
 memory = '512mb'
 cpu_kind = 'shared'
