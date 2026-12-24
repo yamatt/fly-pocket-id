@@ -1,6 +1,15 @@
 # Litestream native process supervision:
 exec: "/app/pocket-id"
 
+# pocket-id's actor-host system crashes the process on a lease health-check
+# failure (upstream "by design": github.com/pocket-id/pocket-id issues #1628,
+# #1731). Since litestream dies alongside its supervised process, it hits
+# this on every one of those crashes: its final shutdown sync can find a
+# local L0 LTX file already gone (compacted away before the kill), retries
+# blindly for the full default 30s, and pointlessly stretches every crash.
+# Fail fast instead of eating into Fly's restart budget.
+shutdown-sync-timeout: 5s
+
 # Replicate the main Pocket ID database to Backblaze B2 (S3-compatible).
 # francis.db (the actor-host/lease database) is deliberately not replicated:
 # it holds only transient coordination state, and restoring a stale copy on
@@ -18,3 +27,10 @@ dbs:
         endpoint: ${B2_ENDPOINT}
         access-key-id: ${LITESTREAM_B2_ACCESS_KEY_ID}
         secret-access-key: ${LITESTREAM_B2_SECRET_ACCESS_KEY}
+        # Lets litestream reset its local LTX tracking and resync from B2
+        # when it finds local state it can't make sense of (like this),
+        # rather than getting stuck. Only risks whatever hadn't yet made
+        # it to B2 at crash time - acceptable given the nightly pocket-id
+        # export backup is the real safety net, not this near-real-time
+        # replica.
+        auto-recover: true
